@@ -38,8 +38,8 @@
         ? 'This is a Studio 5000 export, but it has no BOOL tags and no descriptions on bits. Alarm texts must be stored as descriptions on the bits.'
         : 'No alarms found. Each line needs an address and an alarm text.', 'bad');
     } else {
-      if (s.nonAlarmTags) notes.push(plural(s.nonAlarmTags, 'entry') .replace('entrys', 'entries') + ' skipped because they are not bits');
-      if (s.membersOfUnknownType) notes.push(plural(s.membersOfUnknownType, 'structure member') + ' skipped because the export does not say whether they are bits');
+      if (s.nonAlarmTags) notes.push(plural(s.nonAlarmTags, 'other entry').replace('entrys', 'entries') + ' skipped (not a single bit)');
+      if (s.membersOfUnknownType) notes.push(plural(s.membersOfUnknownType, 'structure member') + ' skipped (the export does not give the data type)');
       if (s.programAliases) notes.push(plural(s.programAliases, 'program alias').replace('aliass', 'aliases') + ' skipped');
       if (s.missingAddress) notes.push(plural(s.missingAddress, 'line') + ' skipped without an address');
       if (s.unknownPriority) notes.push(plural(s.unknownPriority, 'unknown priority').replace('prioritys', 'priorities') + ' replaced by your settings');
