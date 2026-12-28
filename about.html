@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.gumroad.com; object-src 'none'; frame-src 'none'; form-action 'none'">
+<title>About | Alarm Sheet Converter</title>
+<meta name="description" content="What Alarm Sheet Converter is and how it was made.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">Alarm Sheet Converter</a>
+<nav aria-label="Main"><a href="index.html">Tool</a> <a href="how-to.html">How-to</a> <a href="about.html" aria-current="page">About</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<div class="text">
+<h1>About</h1>
+<p>Alarm Sheet Converter does one job: it turns a list of PLC alarm bits into a tag file that Ignition can import, with the alarms already set up.</p>
+<p>It was built with AI help: an AI agent wrote the code and text, and a person reviews and publishes it.</p>
+<h2>What has been tested</h2>
+<p>The conversion rules have automated tests and follow the JSON format in the public Ignition 8.1 manual. The output has <strong>not yet been confirmed on a live Ignition gateway</strong>. Try the free version with a few alarms before relying on it.</p>
+<h2>What it does not do</h2>
+<p>It does not connect to a PLC or gateway, and it does not judge whether an alarm or its priority is right. That stays with the engineer.</p>
+</div>
+</main>
+<footer><div class="wrap">
+<p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="about.html">About</a></p>
+<p>Independent tool, not affiliated with or endorsed by Inductive Automation, Rockwell Automation or Siemens. Ignition is a trademark of Inductive Automation, LLC. Studio 5000 is a trademark of Rockwell Automation, Inc.</p>
+</div></footer>
+</body>
+</html>

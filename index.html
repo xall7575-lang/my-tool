@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.gumroad.com; object-src 'none'; frame-src 'none'; form-action 'none'">
+<title>PLC alarm list to Ignition tag import file | Alarm Sheet Converter</title>
+<meta name="description" content="Turn a Studio 5000 tag export or a spreadsheet of PLC alarm bits into an Ignition tag JSON file with the alarms already set up. Runs in your browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">Alarm Sheet Converter</a>
+<nav aria-label="Main"><a href="index.html" aria-current="page">Tool</a> <a href="how-to.html">How-to</a> <a href="about.html">About</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<h1>Turn a PLC alarm list into Ignition tags with alarms</h1>
+<p class="lead">Load a Studio 5000 tag export, or paste a list of addresses and alarm texts. Get a JSON file for Ignition's Tag Browser import, with every alarm configured. Your list stays in this browser.</p>
+
+<section aria-labelledby="h1">
+<h2 id="h1">1. Load your list</h2>
+<div class="row">
+<div><label for="file">Choose a CSV or text file</label><input type="file" id="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></div>
+<button type="button" id="sample" class="secondary">Try sample data</button>
+</div>
+<label for="paste">Or paste here (address, then alarm text; copying two columns from Excel works)</label>
+<textarea id="paste" rows="6" spellcheck="false" placeholder="HMI_Alarms[0].0;Pump 1 failed to start"></textarea>
+<button type="button" id="read">Read list</button>
+<div id="readStatus" role="status"></div>
+</section>
+
+<section aria-labelledby="h2">
+<h2 id="h2">2. Settings</h2>
+<div class="grid">
+<div><label for="device">Device name in Ignition</label><input id="device" value="PLC" autocomplete="off"><small>Exactly as shown under OPC UA device connections.</small></div>
+<div><label for="platform">Address style</label><select id="platform"><option value="logix" selected>Logix, or use addresses as written</option><option value="siemens">Siemens S7 (M610.0, DB5.DBX10.3)</option></select></div>
+<div><label for="layout">Tag layout</label><select id="layout"><option value="bit" selected>One Boolean tag per alarm</option><option value="word">One integer tag per word, one alarm per bit</option></select><small id="layoutNote"></small></div>
+<div><label for="rootFolder">Put everything in folder</label><input id="rootFolder" value="PLC Alarms" autocomplete="off"><small>Use / for subfolders. May be empty.</small></div>
+<div><label for="priority">Default priority</label><select id="priority"><option value="Diagnostic">Diagnostic</option><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option><option value="Critical">Critical</option></select></div>
+<div><label for="ackMode">Acknowledge mode</label><select id="ackMode"><option value="Manual" selected>Manual (operator acknowledges)</option><option value="Auto">Auto (when cleared)</option><option value="Unused">Unused</option></select></div>
+<div><label for="activeWhen">Alarm is active when the bit is</label><select id="activeWhen"><option value="1" selected>1 (on)</option><option value="0">0 (off)</option></select></div>
+<div><label for="displayPath">Display path</label><select id="displayPath"><option value="none" selected>Leave blank (Ignition default)</option><option value="text">Alarm text</option><option value="folder">Folder / alarm text</option></select></div>
+<div><label for="onDelay">Active delay (seconds)</label><input id="onDelay" type="number" min="0" step="any" value="0"></div>
+<div><label for="offDelay">Clear delay (seconds)</label><input id="offDelay" type="number" min="0" step="any" value="0"></div>
+<div><label for="opcServer">OPC server name</label><input id="opcServer" value="Ignition OPC UA Server" autocomplete="off"></div>
+<div class="check"><input type="checkbox" id="folderPerTag"><label for="folderPerTag">Make a subfolder for each source tag</label></div>
+</div>
+<label for="rules">Priority by keyword (optional, one rule per line, first match wins)</label>
+<textarea id="rules" rows="3" spellcheck="false" placeholder="e-stop, fire = Critical&#10;warning = Low"></textarea>
+<div id="rulesStatus" role="status"></div>
+</section>
+
+<section aria-labelledby="h3">
+<h2 id="h3">3. Check the alarms</h2>
+<div id="empty">Load a list first. The alarms will appear here.</div>
+<div id="review" hidden>
+<div class="row">
+<div><label for="filter">Show only rows containing</label><input id="filter" type="search" autocomplete="off"></div>
+<button type="button" id="selAll" class="secondary">Tick shown</button>
+<button type="button" id="selNone" class="secondary">Untick shown</button>
+<button type="button" id="selNoText" class="secondary">Untick rows without text</button>
+</div>
+<p id="counts" role="status"></p>
+<div id="warnings"></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Alarm list"><table>
+<thead><tr><th scope="col">Use</th><th scope="col">Address</th><th scope="col">Alarm text</th><th scope="col">Priority</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="row pager"><button type="button" id="prev" class="secondary">Previous</button><span id="pageInfo"></span><button type="button" id="next" class="secondary">Next</button></div>
+</div>
+</section>
+
+<section aria-labelledby="h4">
+<h2 id="h4">4. Download the import file</h2>
+<p><strong>Review before use.</strong> Import into a test folder first and trip a few bits to confirm that address, text and priority match. This tool cannot check your PLC logic.</p>
+<div class="row"><button type="button" id="download" disabled>Download JSON</button><button type="button" id="copy" class="secondary" disabled>Copy JSON</button></div>
+<div id="outStatus" role="status"></div>
+<details><summary>Preview of the first alarms</summary><pre id="preview" tabindex="0">Nothing to show yet.</pre></details>
+<p>Next: <a href="how-to.html#import">how to import the file</a>.</p>
+</section>
+
+<section id="pro" aria-labelledby="h5" class="pro">
+<h2 id="h5">Pro: no limit on alarms</h2>
+<p id="proState"></p>
+<div id="buyBox">
+<p>The free version has every feature and exports up to 50 alarms per file. Pro removes the limit for a one-time payment of $<span id="price">29</span>.</p>
+<p><a id="buy" class="button" href="#pro">Buy Pro</a> <span id="buyNote"></span></p>
+<label for="key">License key (from your Gumroad receipt)</label>
+<div class="row"><input id="key" autocomplete="off" spellcheck="false"><button type="button" id="unlock">Unlock</button></div>
+<small>Pressing Unlock sends the key to Gumroad to check it. Your alarm list is never sent.</small>
+</div>
+<div id="keyStatus" role="status"></div>
+</section>
+</main>
+<footer><div class="wrap">
+<p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="about.html">About</a></p>
+<p>Independent tool, not affiliated with or endorsed by Inductive Automation, Rockwell Automation or Siemens. Ignition is a trademark of Inductive Automation, LLC. Studio 5000 is a trademark of Rockwell Automation, Inc.</p>
+</div></footer>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
