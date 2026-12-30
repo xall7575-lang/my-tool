@@ -43,6 +43,8 @@ HMI_Alarms[0].1;Pump 1 overload tripped;High;Pumps</pre>
 <h2>Questions</h2>
 <h3>Why can't I browse to the bits of a DINT?</h3>
 <p>Engineers report that the bits do not appear when browsing a Logix device. A tag can still read one if the bit number is typed into the OPC item path, for example <code>ns=1;s=[PLC]HMI_Alarms[3].5</code>. The converter writes these paths for you.</p>
+<h3>Why does my BOOL array show different numbers?</h3>
+<p>Ignition's Logix driver reads a BOOL array as 32-bit words, so <code>Flags[33]</code> in the PLC is <code>Flags[1].1</code> in Ignition. The converter does this for you when an address ends in an array index with no bit number. Type the PLC number, not the Ignition one. To use an address exactly as written, start it with the device name in square brackets, such as <code>[PLC]Flags[1].1</code>. The mapping is in the manual page <a href="https://www.docs.inductiveautomation.com/docs/8.1/ignition-modules/opc-ua/opc-ua-drivers/allen-bradley-ethernet/connecting-to-logix">Connecting to Logix</a>.</p>
 <h3>Why were some structure members skipped?</h3>
 <p>The CSV export lists the comment on a member such as <code>Motor1.Fault</code> but not its data type, so the converter cannot tell a bit from a number. Add those in a two-column list instead.</p>
 <h3>My tags show bad quality after the import</h3>

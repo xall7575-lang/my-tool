@@ -197,11 +197,23 @@
     return a;
   }
 
+  // The Ignition Logix driver exposes a BOOL array as 32-bit words: Flags[33] in the PLC is Flags[1].1 in the driver.
+  // An alarm address that ends in an array index with no bit number can only be a BOOL array element.
+  function logixAddress(a) {
+    var m = /^(.+)\[(\d+)\]$/.exec(a);
+    return m ? m[1] + '[' + Math.floor(Number(m[2]) / 32) + '].' + (Number(m[2]) % 32) : a;
+  }
+
+  // Full paths that the user typed ("ns=1;s=..." or "[Device]...") are left alone.
+  function driverAddress(address, s) {
+    if (/^ns=\d+;/i.test(address) || address[0] === '[') return address;
+    return s.platform === 'siemens' ? siemensAddress(address) : logixAddress(address);
+  }
+
   function opcPath(address, s) {
     if (/^ns=\d+;/i.test(address)) return address;
     if (address[0] === '[') return 'ns=1;s=' + address;
-    if (s.platform === 'siemens') address = siemensAddress(address);
-    return 'ns=1;s=[' + s.device + ']' + address;
+    return 'ns=1;s=[' + s.device + ']' + driverAddress(address, s);
   }
 
   // Rules are lines such as "e-stop, fire = Critical". The first match wins.
@@ -229,7 +241,7 @@
     if (t === 'SINT' || t === 'USINT') return 'Int1';
     if (t === 'INT' || t === 'UINT') return 'Int2';
     if (t === 'LINT' || t === 'ULINT') return 'Int8';
-    return rows.some(function (r) { return splitBit(r.address).bit > 31; }) ? 'Int8' : 'Int4';
+    return rows.some(function (r) { return splitBit(logixAddress(r.address)).bit > 31; }) ? 'Int8' : 'Int4';
   }
 
   function makeAlarm(row, s, mode, bit) {
@@ -280,20 +292,26 @@
       tag.name = uniqueName(f.used, tag.name);
       f.tags.push(tag);
     }
-    function baseTag(name, address, dataType) {
+    function baseTag(name, path, dataType) {
       return {
         name: name, tagType: 'AtomicTag', valueSource: 'opc', opcServer: s.opcServer,
-        opcItemPath: opcPath(address, s), dataType: dataType, alarms: []
+        opcItemPath: path, dataType: dataType, alarms: []
       };
+    }
+
+    // The base is already in driver form, so it must not be mapped a second time.
+    function wordPath(base) {
+      if (/^ns=\d+;/i.test(base)) return base;
+      return base[0] === '[' ? 'ns=1;s=' + base : 'ns=1;s=[' + s.device + ']' + base;
     }
 
     var words = new Map();
     rows.forEach(function (row) {
-      var bit = s.layout === 'word' && s.platform !== 'siemens' ? splitBit(row.address) : null;
+      var bit = s.layout === 'word' && s.platform !== 'siemens' ? splitBit(driverAddress(row.address, s)) : null;
       if (bit) {
         var k = split(row.folder).join('/').toLowerCase() + '|' + bit.base.toLowerCase();
         if (!words.has(k)) {
-          var group = { rows: [], base: bit.base, tag: baseTag(safeName(bit.base), bit.base, 'Int4'), used: new Set() };
+          var group = { rows: [], base: bit.base, tag: baseTag(safeName(bit.base), wordPath(bit.base), 'Int4'), used: new Set() };
           words.set(k, group);
           place(row, group.tag);
         }
@@ -302,7 +320,7 @@
         g.rows.push(row);
         g.tag.alarms.push(a);
       } else {
-        var tag = baseTag(safeName(row.address.replace(/^(ns=\d+;s=)?\[[^\]]*\]/i, '')), row.address, 'Boolean');
+        var tag = baseTag(safeName(row.address.replace(/^(ns=\d+;s=)?\[[^\]]*\]/i, '')), opcPath(row.address, s), 'Boolean');
         tag.alarms.push(makeAlarm(row, s, 'Equality'));
         place(row, tag);
       }
@@ -337,7 +355,7 @@
     FREE_LIMIT: FREE_LIMIT, PRIORITIES: PRIORITIES, ACK_MODES: ACK_MODES, decodeBytes: decodeBytes,
     parseDelimited: parseDelimited, detectDelimiter: detectDelimiter, decodeLogixText: decodeLogixText,
     parsePriority: parsePriority, splitBit: splitBit, parseInput: parseInput, safeName: safeName,
-    siemensAddress: siemensAddress, opcPath: opcPath, parseRules: parseRules, priorityFor: priorityFor,
+    siemensAddress: siemensAddress, logixAddress: logixAddress, opcPath: opcPath, parseRules: parseRules, priorityFor: priorityFor,
     buildImport: buildImport, checkRows: checkRows, applyLimit: applyLimit, readLicenseReply: readLicenseReply
   };
   root.AlarmCore = api;

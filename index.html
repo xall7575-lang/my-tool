@@ -35,7 +35,7 @@
 <h2 id="h2">2. Settings</h2>
 <div class="grid">
 <div><label for="device">Device name in Ignition</label><input id="device" value="PLC" autocomplete="off"><small>Exactly as shown under OPC UA device connections.</small></div>
-<div><label for="platform">Address style</label><select id="platform"><option value="logix" selected>Logix, or use addresses as written</option><option value="siemens">Siemens S7 (M610.0, DB5.DBX10.3)</option></select></div>
+<div><label for="platform">Address style</label><select id="platform"><option value="logix" selected>Logix (BOOL arrays are converted)</option><option value="siemens">Siemens S7 (M610.0, DB5.DBX10.3)</option></select></div>
 <div><label for="layout">Tag layout</label><select id="layout"><option value="bit" selected>One Boolean tag per alarm</option><option value="word">One integer tag per word, one alarm per bit</option></select><small id="layoutNote"></small></div>
 <div><label for="rootFolder">Put everything in folder</label><input id="rootFolder" value="PLC Alarms" autocomplete="off"><small>Use / for subfolders. May be empty.</small></div>
 <div><label for="priority">Default priority</label><select id="priority"><option value="Diagnostic">Diagnostic</option><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option><option value="Critical">Critical</option></select></div>

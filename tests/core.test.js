@@ -90,6 +90,24 @@ test('nested folders are reused and names never clash', () => {
   assert.deepEqual(north.tags.map(t => t.name), ['x', 'X_2']);
 });
 
+// Mapping table: Ignition 8.1 manual, "Connecting to Logix", Driver Implementation.
+test('BOOL array elements use the word and bit form of the Logix driver', () => {
+  const want = { 'boolTag[0]': 'boolTag[0].0', 'boolTag[31]': 'boolTag[0].31', 'boolTag[32]': 'boolTag[1].0', 'boolTag[63]': 'boolTag[1].31' };
+  Object.keys(want).forEach(a => assert.equal(C.logixAddress(a), want[a]));
+  assert.equal(C.logixAddress('HMI_Alarms[3].5'), 'HMI_Alarms[3].5');
+  assert.equal(C.logixAddress('Door'), 'Door');
+  assert.equal(C.opcPath('[PLC]Flags[1]', { device: 'A' }), 'ns=1;s=[PLC]Flags[1]');
+});
+
+test('BOOL arrays from a Studio 5000 file convert in both layouts', () => {
+  const rows = C.parseInput(STUDIO.replace('BOOL[32]', 'BOOL[64]').replace('Flags[3]', 'Flags[35]')).rows.filter(r => r.address.startsWith('Flags'));
+  const one = C.buildImport(rows, {}).tags[0];
+  assert.deepEqual([one.name, one.opcItemPath, one.dataType], ['Flags_35', 'ns=1;s=[PLC]Flags[1].3', 'Boolean']);
+  const word = C.buildImport(rows.concat({ address: 'HMI_Alarms[3].5', text: 'x' }), { layout: 'word' }).tags;
+  assert.deepEqual(word.map(t => [t.opcItemPath, t.dataType, t.alarms[0].bitPosition]),
+    [['ns=1;s=[PLC]Flags[1]', 'Int4', 3], ['ns=1;s=[PLC]HMI_Alarms[3]', 'Int4', 5]]);
+});
+
 test('Siemens addresses use the S7 driver style', () => {
   assert.equal(C.siemensAddress('M610.0'), 'MX610.0');
   assert.equal(C.siemensAddress('DB5.DBX10.3'), 'DB5,X10.3');
