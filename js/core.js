@@ -93,7 +93,7 @@
   function parseStudio(rows, headerIndex) {
     var head = rows[headerIndex].map(function (x) { return x.trim().toUpperCase(); });
     var col = function (r, name) { var i = head.indexOf(name); return i < 0 ? '' : (r[i] || '').trim(); };
-    var types = {}, out = [], skipped = { nonAlarmTags: 0, membersOfUnknownType: 0, programAliases: 0 };
+    var types = {}, out = [], skipped = { nonAlarmTags: 0, membersOfUnknownType: 0, programAliases: 0, otherAliases: 0 };
     var data = rows.slice(headerIndex + 1);
     var key = function (scope, name) { return (scope + '|' + name).toLowerCase(); };
     data.forEach(function (r) {
@@ -118,9 +118,13 @@
         } else if (/^(SINT|INT|DINT|LINT|USINT|UINT|UDINT|ULINT|REAL|LREAL)$/.test(elemType)) {
           skipped.nonAlarmTags++; // a comment on a whole number, not on a bit
         } else skipped.membersOfUnknownType++;
-      } else if (type === 'ALIAS' && splitBit(spec)) {
+      } else if (type === 'ALIAS') {
+        var bit = splitBit(spec), target = (bit ? bit.base : spec).replace(/\[[^\]]*\]$/, '');
+        var targetType = (types[key('', target)] || '').replace(/\[.*$/, '');
         if (scope) skipped.programAliases++; // could point at a program tag or a controller tag
-        else out.push({ address: spec, text: text || name });
+        else if (bit) out.push({ address: spec, text: text || name, wordType: targetType });
+        else if (targetType === 'BOOL' && /\[\d+\]$/.test(spec)) out.push({ address: spec, text: text || name });
+        else skipped.otherAliases++; // a whole tag (a BOOL tag is already listed under its own name) or an unknown type
       }
     });
     return { format: 'studio', rows: out, skipped: skipped };

@@ -27,7 +27,22 @@ test('reads a Studio 5000 tag CSV', () => {
   assert.equal(r.rows[0].wordType, 'DINT');
   assert.equal(r.rows[1].text, 'Say "Hi" for $5');
   assert.equal(r.rows[4].wordType, '');
-  assert.deepEqual(r.skipped, { nonAlarmTags: 4, membersOfUnknownType: 1, programAliases: 1 });
+  assert.deepEqual(r.skipped, { nonAlarmTags: 4, membersOfUnknownType: 1, programAliases: 1, otherAliases: 0 });
+});
+
+test('aliases to bits and BOOL array elements are kept, the rest are counted', () => {
+  const r = C.parseInput([
+    'TYPE,SCOPE,NAME,DESCRIPTION,DATATYPE,SPECIFIER,ATTRIBUTES',
+    'ALIAS,,Guard,"Guard open",,"Flags[33]",""', 'ALIAS,,WordBit,"",,"Small.2",""',
+    'ALIAS,,DoorAlias,"Door",,"Door",""', 'ALIAS,,Speed,"Speed",,"Values[1]",""', 'ALIAS,,Part,"Part",,"Motor.Fault",""',
+    'ALIAS,Main,Local,"Local",,"Door",""',
+    'TAG,,Flags,"","BOOL[64]","",""', 'TAG,,Small,"","INT","",""', 'TAG,,Door,"Door open","BOOL","",""', 'TAG,,Values,"","DINT[4]","",""'
+  ].join('\n'));
+  assert.deepEqual(r.rows.map(x => [x.address, x.text]), [['Flags[33]', 'Guard open'], ['Small.2', 'WordBit'], ['Door', 'Door open']]);
+  assert.equal(r.skipped.otherAliases, 3);
+  assert.equal(r.skipped.programAliases, 1);
+  const tags = C.buildImport(r.rows, { layout: 'word' }).tags;
+  assert.deepEqual(tags.map(t => [t.opcItemPath, t.dataType]), [['ns=1;s=[PLC]Flags[1]', 'Int4'], ['ns=1;s=[PLC]Small', 'Int2'], ['ns=1;s=[PLC]Door', 'Boolean']]);
 });
 
 test('reads a plain semicolon list without a header', () => {

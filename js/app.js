@@ -41,6 +41,7 @@
       if (s.nonAlarmTags) notes.push(plural(s.nonAlarmTags, 'other entry').replace('entrys', 'entries') + ' skipped (not a single bit)');
       if (s.membersOfUnknownType) notes.push(plural(s.membersOfUnknownType, 'structure member') + ' skipped (the export does not give the data type)');
       if (s.programAliases) notes.push(plural(s.programAliases, 'program alias').replace('aliass', 'aliases') + ' skipped');
+      if (s.otherAliases) notes.push(plural(s.otherAliases, 'alias').replace('aliass', 'aliases') + ' skipped (not pointing at a single bit in a word or BOOL array)');
       if (s.missingAddress) notes.push(plural(s.missingAddress, 'line') + ' skipped without an address');
       if (s.unknownPriority) notes.push(plural(s.unknownPriority, 'unknown priority').replace('prioritys', 'priorities') + ' replaced by your settings');
       say('readStatus', 'Found ' + plural(rows.length, 'alarm') + (notes.length ? '. ' + notes.join('; ') : '') + '.', 'ok');
