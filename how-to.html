@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.gumroad.com; object-src 'none'; frame-src 'none'; form-action 'none'">
+<title>How to import PLC alarms into Ignition in bulk | Alarm Sheet Converter</title>
+<meta name="description" content="Export alarm bits from Studio 5000 or a spreadsheet, convert them to tag JSON, and import them in the Ignition Designer.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">Alarm Sheet Converter</a>
+<nav aria-label="Main"><a href="index.html">Tool</a> <a href="how-to.html" aria-current="page">How-to</a> <a href="about.html">About</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<div class="text">
+<h1>How to import PLC alarms into Ignition in bulk</h1>
+<h2>1. Get the alarm list out of the PLC project</h2>
+<p><strong>Studio 5000:</strong> export the tags to a CSV file from the Tools menu (Export, then Tags and Logic Comments). The converter picks out BOOL tags and every bit that has a description, such as <code>HMI_Alarms[3].5</code>.</p>
+<p><strong>Anything else:</strong> use a spreadsheet or text file with the address in the first column and the alarm text in the second. With a header row, these columns are understood in any order: Address, Text, Priority, Folder, Name.</p>
+<pre>Address;Text;Priority;Folder
+HMI_Alarms[0].0;Pump 1 failed to start;High;Pumps
+HMI_Alarms[0].1;Pump 1 overload tripped;High;Pumps</pre>
+<h2>2. Convert it</h2>
+<ol>
+<li>Load the list on the <a href="index.html">tool page</a>.</li>
+<li>Enter the device name exactly as it appears in your Ignition gateway.</li>
+<li>Choose the layout. One tag per alarm is easier to read and bind. One tag per word creates fewer tags.</li>
+<li>Untick rows that are not alarms, then download the JSON file.</li>
+</ol>
+<h2 id="import">3. Import it in the Designer</h2>
+<ol>
+<li>Export your existing tags first, so you have a backup.</li>
+<li>In the Tag Browser, select the folder that should receive the alarms.</li>
+<li>Use the import option in the Tag Browser and choose <code>alarm-tags.json</code>.</li>
+<li>If tags with the same names already exist, choose carefully how to handle the clash. Overwriting replaces your edits.</li>
+<li>Check that the tags show good quality, then trip a few bits and confirm the text and priority.</li>
+</ol>
+<p>Inductive Automation documents the import in <a href="https://www.docs.inductiveautomation.com/docs/8.1/platform/tags/exporting-and-importing-tags">Exporting and Importing Tags</a>.</p>
+<h2>Questions</h2>
+<h3>Why can't I browse to the bits of a DINT?</h3>
+<p>Engineers report that the bits do not appear when browsing a Logix device. A tag can still read one if the bit number is typed into the OPC item path, for example <code>ns=1;s=[PLC]HMI_Alarms[3].5</code>. The converter writes these paths for you.</p>
+<h3>Why does my BOOL array show different numbers?</h3>
+<p>Ignition's Logix driver reads a BOOL array as 32-bit words, so <code>Flags[33]</code> in the PLC is <code>Flags[1].1</code> in Ignition. The converter does this for you when an address ends in an array index with no bit number. Type the PLC number, not the Ignition one. To use an address exactly as written, start it with the device name in square brackets, such as <code>[PLC]Flags[1].1</code>. The mapping is in the manual page <a href="https://www.docs.inductiveautomation.com/docs/8.1/ignition-modules/opc-ua/opc-ua-drivers/allen-bradley-ethernet/connecting-to-logix">Connecting to Logix</a>.</p>
+<h3>Can I import the alarms with a CSV file instead?</h3>
+<p>No. The Ignition 8.1 manual says its CSV tag format does not support alarm settings, while the JSON and XML formats do. That is why this tool writes JSON.</p>
+<h3>Are alias tags included?</h3>
+<p>Yes, if a controller-scope alias points at a single bit of a word or at one element of a BOOL array. An alias of a whole BOOL tag is skipped because the original tag is already listed. Program-scope aliases are skipped because the export does not say which scope they point to. The page shows how many were skipped.</p>
+<h3>Why were some structure members skipped?</h3>
+<p>The CSV export lists the comment on a member such as <code>Motor1.Fault</code> but not its data type, so the converter cannot tell a bit from a number. Add those in a two-column list instead.</p>
+<h3>My tags show bad quality after the import</h3>
+<p>Check the device name first, including capitals and spaces. Then check that the PLC tag allows external access. For program tags, the address must start with <code>Program:</code> and the program name.</p>
+<h3>Does it work with Siemens?</h3>
+<p>It rewrites classic addresses for the standard S7 driver: <code>M610.0</code> becomes <code>MX610.0</code>, and <code>DB5.DBX10.3</code> becomes <code>DB5,X10.3</code>. Symbolic addresses are left as you typed them.</p>
+<h3>Should I use UDTs instead?</h3>
+<p>For new projects with many identical machines, a UDT is usually easier to maintain. This tool is for existing alarm words and long flat lists.</p>
+</div>
+</main>
+<footer><div class="wrap">
+<p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="about.html">About</a></p>
+<p>Independent tool, not affiliated with or endorsed by Inductive Automation, Rockwell Automation or Siemens. Ignition is a trademark of Inductive Automation, LLC. Studio 5000 is a trademark of Rockwell Automation, Inc.</p>
+</div></footer>
+</body>
+</html>
